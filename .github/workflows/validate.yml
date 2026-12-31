@@ -1,0 +1,22 @@
+name: validate
+on: {push: {branches: ['validate/**']}}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy: {fail-fast: false, matrix: {src: [upstream, fixed]}}
+    defaults: {run: {working-directory: ./packages/react-focus-rings}}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with: {version: 9.12.2}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - run: pnpm install
+      - if: matrix.src == 'upstream'
+        run: git fetch --depth=1 origin main && git checkout FETCH_HEAD -- src
+      - run: npx --yes tsx validation/check.ts
+      - if: always()
+        run: pnpm run build
+      - if: always()
+        run: pnpm run lint
